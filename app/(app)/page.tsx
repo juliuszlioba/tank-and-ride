@@ -1,10 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ConsumptionChart, type ChartPoint } from "@/components/consumption-chart";
+import { RecordCells, RecordHeadCells } from "@/components/record-cells";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import { getAllRecords } from "@/lib/data";
-import { formatKm, summary, withStats } from "@/lib/records";
+import { formatKm, summary, withStats, type RecordWithStats } from "@/lib/records";
+
+const RECENT_COUNT = 5;
 
 export default function HomePage() {
   return (
@@ -29,7 +33,9 @@ async function HomeData() {
     );
   }
 
-  const points: ChartPoint[] = withStats(records)
+  const rows = withStats(records);
+  const recent = rows.slice(-RECENT_COUNT).reverse();
+  const points: ChartPoint[] = rows
     .filter((r) => r.consumption !== null)
     .map((r) => ({
       km: r.kilometrage,
@@ -45,7 +51,36 @@ async function HomeData() {
         <Stat value={stats.avgConsumption.toFixed(1)} unit="L/100 km" label="average" />
       </div>
       <ConsumptionChart data={points} average={stats.avgConsumption} />
+      <RecentRecords rows={recent} />
     </>
+  );
+}
+
+function RecentRecords({ rows }: { rows: RecordWithStats[] }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-sm font-medium text-muted-foreground">Recent fill-ups</h2>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <RecordHeadCells />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.id}>
+              <RecordCells row={row} />
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <Link
+        href="/records"
+        className={buttonVariants({ variant: "outline", className: "self-center" })}
+      >
+        All records
+      </Link>
+    </section>
   );
 }
 
@@ -68,6 +103,7 @@ function HomeSkeleton() {
         <Skeleton className="h-16 w-44" />
       </div>
       <Skeleton className="h-64 w-full" />
+      <Skeleton className="h-52 w-full" />
     </>
   );
 }

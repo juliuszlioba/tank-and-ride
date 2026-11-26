@@ -28,10 +28,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { RecordCells, RecordHeadCells } from "@/components/record-cells";
 import { formatKm, type RecordWithStats } from "@/lib/records";
 import { deleteRecord, loadRecords } from "./actions";
-
-const ENV_LABEL = { city: "City", nature: "Nature", mix: "Mix" } as const;
 
 type PendingDelete = { row: RecordWithStats; index: number };
 
@@ -98,22 +97,7 @@ export function RecordsTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="text-right">
-              <span className="sm:hidden">Km</span>
-              <span className="hidden sm:inline">Odometer</span>
-            </TableHead>
-            <TableHead className="text-right">
-              <span className="sm:hidden">Diff</span>
-              <span className="hidden sm:inline">Difference</span>
-            </TableHead>
-            <TableHead className="text-right">
-              <span className="sm:hidden">Fuel</span>
-              <span className="hidden sm:inline">Fuel added</span>
-            </TableHead>
-            <TableHead>
-              <span className="sm:hidden">Env</span>
-              <span className="hidden sm:inline">Environment</span>
-            </TableHead>
+            <RecordHeadCells />
             <TableHead className="w-8">
               <span className="sr-only">Actions</span>
             </TableHead>
@@ -122,14 +106,7 @@ export function RecordsTable({
         <TableBody>
           {rows.map((row, index) => (
             <TableRow key={row.id}>
-              <TableCell className="text-right tabular-nums">
-                {formatKm(row.kilometrage)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums text-muted-foreground">
-                {row.distance === null ? "—" : `+${formatKm(row.distance)}`}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">{row.tank_add} L</TableCell>
-              <TableCell>{row.environment ? ENV_LABEL[row.environment] : "—"}</TableCell>
+              <RecordCells row={row} />
               <TableCell>
                 <DropdownMenu>
                   <DropdownMenuTrigger
