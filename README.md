@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tank & Ride
 
-## Getting Started
+Personal motorcycle fuel tracker: log fill-ups from your phone, see total km
+tracked, average L/100 km, and a consumption history chart.
 
-First, run the development server:
+Every fill-up is assumed to be a full tank, so a fill's consumption is
+`litres added ÷ km since the previous fill × 100`. The first record (lowest
+odometer) is the baseline. The math lives in `lib/records.ts`.
+
+## Run locally
+
+Requires Docker (for local Supabase) and pnpm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm exec supabase start        # local database, migrations and seed data
+pnpm dev                        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.local` needs `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (printed by `supabase start` / `supabase status`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Seed login: `test@example.com` / `password123`.
+`pnpm exec supabase db reset` restores the seed data.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Checks
 
-## Learn More
+```bash
+pnpm test     # unit tests for the consumption math
+pnpm lint
+pnpm build
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Moving to hosted Supabase
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Create a project at supabase.com and link it: `pnpm exec supabase link`.
+2. Push the schema: `pnpm exec supabase db push`.
+3. Create your user (Authentication → Users), then import your records with
+   `user_id` set to that user's id.
+4. Set the two env vars above to the hosted project's URL and publishable key
+   (in `.env.local` or your host's settings).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Docs
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Design: `docs/superpowers/specs/2026-11-26-fuel-tracker-design.md`
+- Plan: `docs/superpowers/plans/2026-11-26-fuel-tracker.md`

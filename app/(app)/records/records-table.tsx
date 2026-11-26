@@ -45,6 +45,14 @@ export function RecordsTable({
   const router = useRouter();
   const [rows, setRows] = useState(initialRows);
   const [hasMore, setHasMore] = useState(initialHasMore);
+  // Next keeps visited pages alive; when the server sends fresh rows (after an
+  // add/edit elsewhere), drop the locally loaded list and start from them.
+  const [source, setSource] = useState(initialRows);
+  if (source !== initialRows) {
+    setSource(initialRows);
+    setRows(initialRows);
+    setHasMore(initialHasMore);
+  }
   const [loading, startLoading] = useTransition();
   const [deleting, startDeleting] = useTransition();
   const [toDelete, setToDelete] = useState<PendingDelete | null>(null);

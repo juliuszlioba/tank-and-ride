@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { withStats, type RecordRow, type RecordWithStats } from "@/lib/records";
 
@@ -8,6 +9,8 @@ export const PAGE_SIZE = 20;
 
 /** The signed-in user, or a redirect to /login. RLS scopes every query below to this user. */
 export async function getUser() {
+  // Session checks compare token expiry with the clock, so this must run at request time.
+  await connection();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) redirect("/login");

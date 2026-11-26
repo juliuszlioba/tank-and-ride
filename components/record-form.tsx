@@ -86,7 +86,7 @@ export function RecordForm({
           aria-label="Gauge before filling"
         >
           {GAUGE.map((g) => (
-            <ToggleGroupItem key={g} value={g} className="h-12 flex-1 text-base">
+            <ToggleGroupItem key={g} value={g} className="h-12 flex-1 text-base aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90">
               {g}
             </ToggleGroupItem>
           ))}
@@ -104,7 +104,7 @@ export function RecordForm({
           aria-label="Environment"
         >
           {ENVIRONMENT_OPTIONS.map((o) => (
-            <ToggleGroupItem key={o.value} value={o.value} className="h-12 flex-1 text-base">
+            <ToggleGroupItem key={o.value} value={o.value} className="h-12 flex-1 text-base aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90">
               {o.label}
             </ToggleGroupItem>
           ))}
