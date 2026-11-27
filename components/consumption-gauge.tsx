@@ -1,3 +1,41 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+const SWEEP_MS = 1100;
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
+
+/**
+ * Eases from `from` to `target` on mount, then from wherever it is to each new target.
+ * Jumps straight there when the user prefers reduced motion.
+ */
+function useSweep(target: number, from: number) {
+  const [shown, setShown] = useState(from);
+  const current = useRef(from);
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const begin = current.current;
+    if (reduce || begin === target) {
+      current.current = target;
+      setShown(target);
+      return;
+    }
+    let frame = 0;
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - t0) / SWEEP_MS);
+      current.current = begin + (target - begin) * easeOutCubic(t);
+      setShown(current.current);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+
+  return shown;
+}
+
 /**
  * An average on a 240° dial, like the bike's own instrument cluster. Four L/100 km span,
  * centred on `scaleFrom` so the scale stays put when the shown value changes.
@@ -11,9 +49,10 @@ export function ConsumptionGauge({
   scaleFrom: number;
   caption: string;
 }) {
-  const average = value;
   const min = Math.max(0, Math.floor(scaleFrom) - 2);
   const max = min + 4;
+  // Needle, fill and readout sweep up from the bottom of the scale as the page loads.
+  const average = useSweep(value, min);
   const cx = 160, cy = 150, r = 118, start = -210, sweep = 240;
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
   const angle = (v: number) => ((start + ((clamp(v) - min) / (max - min)) * sweep) * Math.PI) / 180;
@@ -59,7 +98,7 @@ export function ConsumptionGauge({
         <circle cx={nx} cy={ny} r={7} fill="#fff" stroke="var(--background)" strokeWidth={3} />
       </svg>
       <div className="absolute inset-x-0 top-1/2 text-center">
-        <strong className="num block text-[80px] leading-[0.9] font-bold">{average.toFixed(1)}</strong>
+        <strong className="num block tabular-nums text-[80px] leading-[0.9] font-bold">{average.toFixed(1)}</strong>
         <span className="label">{caption}</span>
       </div>
     </div>

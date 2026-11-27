@@ -15,6 +15,34 @@ const MOBILE_POINTS = 20;
 const HEIGHT = 168;
 
 /**
+ * Monotone cubic (Fritsch–Carlson) path through the points: smooth, passes through
+ * every fill, and never overshoots past neighbouring values the way a plain spline does.
+ */
+function smoothPath(pts: ReadonlyArray<readonly [number, number]>) {
+  const n = pts.length;
+  const dx = pts.slice(1).map(([x], i) => x - pts[i][0]);
+  const slope = pts.slice(1).map(([, y], i) => (dx[i] ? (y - pts[i][1]) / dx[i] : 0));
+  const tangent = pts.map((_, i) => {
+    if (i === 0) return slope[0];
+    if (i === n - 1) return slope[n - 2];
+    const a = slope[i - 1];
+    const b = slope[i];
+    if (a * b <= 0) return 0;
+    const wa = 2 * dx[i] + dx[i - 1];
+    const wb = dx[i] + 2 * dx[i - 1];
+    return (wa + wb) / (wa / a + wb / b);
+  });
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    const h = dx[i] / 3;
+    d += `C${x0 + h} ${y0 + tangent[i] * h} ${x1 - h} ${y1 - tangent[i + 1] * h} ${x1} ${y1}`;
+  }
+  return d;
+}
+
+/**
  * L/100 km per fill-up against the odometer, with the overall average dashed across.
  * Phones show the last 20 fills, wider screens the whole history. Drag or hover to read a fill.
  */
@@ -44,7 +72,7 @@ export function ConsumptionChart({ data, average }: { data: ChartPoint[]; averag
   const x = (km: number) => padX + ((km - kmLo) / (kmHi - kmLo)) * Math.max(0, width - padX * 2);
   const y = (v: number) => 10 + (1 - (v - lo) / (hi - lo)) * (HEIGHT - 20);
   const coords = points.map((p) => [x(p.km), y(p.consumption)] as const);
-  const line = coords.map(([px, py], i) => `${i ? "L" : "M"}${px} ${py}`).join("");
+  const line = smoothPath(coords);
   const shown = active ?? points.length - 1;
   const current = points[shown];
   const dense = points.length > 40;
