@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { MoreHorizontal } from "lucide-react";
+import { MoreVertical } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,22 +13,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { RecordCells, RecordHeadCells } from "@/components/record-cells";
+import { RecordList, RecordListRow } from "@/components/record-list";
 import { formatKm, type RecordWithStats } from "@/lib/records";
 import { deleteRecord, loadRecords } from "./actions";
 
@@ -37,9 +28,11 @@ type PendingDelete = { row: RecordWithStats; index: number };
 export function RecordsTable({
   initialRows,
   initialHasMore,
+  average,
 }: {
   initialRows: RecordWithStats[];
   initialHasMore: boolean;
+  average: number | null;
 }) {
   const router = useRouter();
   const [rows, setRows] = useState(initialRows);
@@ -88,54 +81,54 @@ export function RecordsTable({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2">
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <RecordHeadCells />
-            <TableHead className="w-8">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row, index) => (
-            <TableRow key={row.id}>
-              <RecordCells row={row} />
-              <TableCell>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={<Button variant="ghost" size="icon-sm" aria-label="Record actions" />}
-                  >
-                    <MoreHorizontal />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => router.push(`/records/${row.id}/edit`)}>
-                      Edit
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => setToDelete({ row, index })}
-                    >
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <RecordList withActions>
+        {rows.map((row, index) => (
+          <RecordListRow
+            key={row.id}
+            row={row}
+            average={average}
+            actions={
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <button
+                      type="button"
+                      aria-label={`Actions for the ${formatKm(row.kilometrage)} km record`}
+                      className="grid size-10 place-items-center rounded-full text-dim transition-colors hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground"
+                    />
+                  }
+                >
+                  <MoreVertical className="size-[18px]" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => router.push(`/records/${row.id}/edit`)}>
+                    Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" onClick={() => setToDelete({ row, index })}>
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            }
+          />
+        ))}
+      </RecordList>
 
       {hasMore && (
-        <Button variant="outline" onClick={loadMore} disabled={loading} className="self-center">
+        <button
+          type="button"
+          onClick={loadMore}
+          disabled={loading}
+          className="num self-center px-5 py-3.5 text-sm font-semibold tracking-[0.14em] uppercase underline decoration-dim underline-offset-[6px] transition hover:decoration-red active:scale-[0.97] disabled:opacity-50"
+        >
           {loading ? "Loading…" : "Load 20 more"}
-        </Button>
+        </button>
       )}
 
       <AlertDialog open={toDelete !== null} onOpenChange={(open) => !open && setToDelete(null)}>

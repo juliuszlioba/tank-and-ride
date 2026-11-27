@@ -2,17 +2,15 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { FormSkeleton } from "@/components/form-skeleton";
 import { RecordForm } from "@/components/record-form";
-import { getNeighbours, getRecord } from "@/lib/data";
+import { getAllRecords, getNeighbours, getRecord } from "@/lib/data";
+import { summary } from "@/lib/records";
 import { updateRecord } from "../../actions";
 
 export default function EditRecordPage({ params }: PageProps<"/records/[id]/edit">) {
   return (
-    <>
-      <h1 className="text-xl font-semibold tracking-tight">Edit fill-up</h1>
-      <Suspense fallback={<FormSkeleton />}>
-        <EditRecordForm params={params} />
-      </Suspense>
-    </>
+    <Suspense fallback={<FormSkeleton />}>
+      <EditRecordForm params={params} />
+    </Suspense>
   );
 }
 
@@ -27,11 +25,17 @@ async function EditRecordForm({
 
   const record = await getRecord(id);
   if (!record) notFound();
-  const { prev } = await getNeighbours(record.kilometrage, id);
+  const [{ prev }, records] = await Promise.all([
+    getNeighbours(record.kilometrage, id),
+    getAllRecords(),
+  ]);
 
   return (
     <RecordForm
+      title="Edit fill-up"
+      submitLabel="Save changes"
       action={updateRecord.bind(null, id)}
+      average={summary(records)?.avgConsumption ?? null}
       prevKm={prev?.kilometrage}
       returnTo="/records"
       initial={{

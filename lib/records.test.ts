@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { seedRecords } from "./__fixtures__/seed-records";
 import {
   previewLine,
+  compareToAverage,
+  consumptionBand,
+  formatDay,
+  recentAverage,
   summary,
   validateOdometer,
   withStats,
@@ -100,5 +104,53 @@ describe("previewLine", () => {
     expect(previewLine(200, 11, undefined)).toBeNull();
     expect(previewLine(100, 11, 100)).toBeNull();
     expect(previewLine(200, 0, 100)).toBeNull();
+  });
+});
+
+describe("compareToAverage", () => {
+  it("compares the shown one-decimal values", () => {
+    expect(compareToAverage(6.33, 6.02)).toBe("0.3 above average");
+    expect(compareToAverage(5.8, 6.02)).toBe("0.2 below average");
+    expect(compareToAverage(6.04, 6.02)).toBe("right on average");
+  });
+});
+
+describe("consumptionBand", () => {
+  it("bands a fill against the average", () => {
+    expect(consumptionBand(6.6, 6.02)).toBe("high");
+    expect(consumptionBand(5.8, 6.02)).toBe("low");
+    expect(consumptionBand(6.3, 6.02)).toBe("even");
+  });
+});
+
+describe("formatDay", () => {
+  it("drops the year only for the current year", () => {
+    expect(formatDay("2026-10-30T08:08:12Z", 2026)).toBe("30 Oct");
+    expect(formatDay("2025-06-10T08:00:00Z", 2026)).toBe("10 Jun 2025");
+  });
+});
+
+describe("recentAverage", () => {
+  it("averages litres over km for the last N fills only", () => {
+    // last 2 fills: 10 L / 400 km + 20 L / 100 km → 30 L / 500 km = 6
+    const rows = [row(0, 0), row(100, 50), row(500, 10), row(600, 20)];
+    expect(recentAverage(rows, 2)).toBeCloseTo(6, 6);
+  });
+
+  it("falls back to the whole history when there are fewer fills", () => {
+    const rows = [row(0, 0), row(100, 10), row(500, 10)];
+    expect(recentAverage(rows, 10)).toBeCloseTo(summary(rows)!.avgConsumption, 6);
+  });
+
+  it("matches the seed data's last 10 fills", () => {
+    // 114.43 L over 31,958 → 33,782 km
+    expect(recentAverage(seedRecords.map((r) => row(r.kilometrage, r.tank_add)), 10)).toBeCloseTo(
+      (114.43 / 1824) * 100,
+      6,
+    );
+  });
+
+  it("returns null with fewer than two records", () => {
+    expect(recentAverage([row(1000, 0)], 10)).toBeNull();
   });
 });

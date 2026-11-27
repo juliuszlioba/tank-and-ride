@@ -1,0 +1,37 @@
+/* Presentation shell shared by the three mockups: page, switcher, phone frames.
+   Everything inside .phone belongs to the mockup itself. */
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0; background: #050506; color: #d8d8dc;
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.shell { max-width: 1320px; margin: 0 auto; padding: 32px 16px 64px; }
+.shell-top { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: end; justify-content: space-between; margin-bottom: 32px; }
+.shell-top h1 { margin: 0; font-size: 22px; font-weight: 600; color: #fff; letter-spacing: -0.01em; }
+.shell-top p { margin: 4px 0 0; color: #8b8b92; max-width: 60ch; }
+.switch { display: flex; gap: 4px; padding: 4px; border: 1px solid #222226; border-radius: 999px; }
+.switch a {
+  padding: 8px 16px; border-radius: 999px; color: #9a9aa2; text-decoration: none; font-weight: 500;
+  transition: background .15s, color .15s, transform .1s;
+}
+.switch a:hover { color: #fff; background: #17171a; }
+.switch a:active { transform: scale(.97); }
+.switch a[aria-current] { background: #fff; color: #000; }
+.phones { display: flex; flex-wrap: wrap; gap: 40px 32px; justify-content: center; }
+.slot { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.slot > span { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6c6c74; }
+.phone {
+  position: relative; width: 390px; height: 844px; max-width: calc(100vw - 32px);
+  border-radius: 48px; overflow: hidden; isolation: isolate;
+  box-shadow: 0 0 0 10px #151517, 0 0 0 11px #2a2a2e, 0 40px 80px -20px rgba(0,0,0,.8);
+}
+.phone .screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+.phone .screen::-webkit-scrollbar { display: none; }
+.statusbar {
+  height: 50px; padding: 18px 30px 0; display: flex; justify-content: space-between;
+  font: 600 15px/1 system-ui, sans-serif; flex: none;
+}
+.statusbar i { font-style: normal; letter-spacing: 1px; font-size: 12px; }
+@media (max-width: 430px) { .phone { border-radius: 36px; } }

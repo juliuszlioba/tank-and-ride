@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tank &amp; Ride — A2 · Open dash</title>
+<link rel="icon" href="../logo-icon/helmet.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shell.css">
+<style>
+/* A2 · Open dash — A without the panels. Readouts sit straight on the black,
+   grouped by space and a few hairlines; the fill history is a line. */
+.phone {
+  --bg: #0a0a0b; --soft: #151517; --hair: #1e1e22; --ink: #f4f4f2; --muted: #8c8c94; --dim: #4a4a52;
+  --red: #ff3b3b; --red-deep: #ed1c24; --amber: #ffb224; --green: #3ddc84;
+  --num: "Barlow Condensed", system-ui, sans-serif;
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.45 "Barlow", system-ui, sans-serif;
+}
+.phone .screen { padding-bottom: 104px; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 8px 22px 8px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 17px/1 var(--num); letter-spacing: .14em; text-transform: uppercase; }
+.brand img { width: 30px; height: 30px; }
+.odo { font: 600 13px/1 var(--num); letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+.odo b { color: var(--ink); font-weight: 600; font-size: 15px; margin-left: 4px; }
+.wrap { padding: 0 22px; }
+.label { font: 600 12px/1 var(--num); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+section + section { margin-top: 34px; }
+
+/* gauge */
+.gauge { position: relative; margin: 4px -6px 0; }
+.gauge svg { display: block; width: 100%; height: auto; }
+.gauge .read { position: absolute; left: 0; right: 0; top: 50%; text-align: center; }
+.gauge .read strong { display: block; font: 700 80px/0.9 var(--num); letter-spacing: -.01em; }
+.gauge .read span { font: 600 13px/1 var(--num); letter-spacing: .16em; color: var(--muted); text-transform: uppercase; }
+.readouts { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 2px; }
+.readouts div { text-align: center; }
+.readouts div + div { border-left: 1px solid var(--hair); }
+.readouts strong { display: block; font: 600 26px/1.1 var(--num); }
+.readouts span { font-size: 12px; color: var(--muted); }
+
+/* line chart */
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; min-height: 18px; }
+.chart-head .hover { font: 600 14px/1 var(--num); letter-spacing: .04em; }
+.chart-head .hover em { font-style: normal; color: var(--red); }
+.line { display: block; width: calc(100% + 44px); margin: 0 -22px; height: 168px; touch-action: none; cursor: crosshair; overflow: visible; }
+.axis { display: flex; justify-content: space-between; margin-top: 8px; font: 500 12px/1 var(--num); color: var(--dim); letter-spacing: .06em; }
+.axis b { color: var(--amber); font-weight: 500; }
+
+/* last fill */
+.last { display: flex; align-items: center; justify-content: space-between; padding-top: 18px; border-top: 1px solid var(--hair); }
+.last .big { font: 600 30px/1 var(--num); margin-top: 8px; }
+.last .big small { font-size: 15px; color: var(--muted); font-weight: 500; margin-left: 2px; }
+.last .meta { font: 500 17px/1 var(--num); color: var(--muted); margin-left: 6px; }
+.segs { display: flex; gap: 3px; align-items: end; }
+.segs i { width: 9px; border-radius: 2px; background: var(--soft); }
+.segs i.on { background: var(--amber); }
+
+/* tab bar */
+.tabbar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; height: 96px; padding: 14px 16px 30px;
+  display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px;
+  background: linear-gradient(to top, var(--bg) 72%, transparent);
+}
+.tab {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px;
+  font: 600 14px/1 var(--num); letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+  text-decoration: none; transition: color .15s, transform .1s;
+}
+.tab svg { width: 20px; height: 20px; }
+.tab:hover { color: var(--ink); }
+.tab[aria-current] { color: var(--ink); }
+.tab[aria-current]::before { content: ""; position: absolute; top: 2px; left: 50%; width: 18px; height: 3px; margin-left: -9px; border-radius: 2px; background: var(--red); }
+.tab.add { background: var(--red-deep); color: #fff; }
+.tab.add:hover { background: var(--red); }
+.tab:active { transform: scale(.96); }
+
+/* records */
+.h1 { font: 700 34px/1 var(--num); letter-spacing: .02em; text-transform: uppercase; margin: 0; }
+.subhead { display: flex; justify-content: space-between; align-items: end; padding: 14px 22px 22px; }
+.subhead p { margin: 0; color: var(--muted); font-size: 13px; }
+.tr { display: grid; grid-template-columns: 1.35fr .8fr .8fr 1fr; align-items: center; gap: 8px; padding: 13px 22px; }
+.tr:not(.th) + .tr { border-top: 1px solid var(--hair); }
+.th { font: 600 11px/1 var(--num); letter-spacing: .16em; color: var(--dim); text-transform: uppercase; padding-bottom: 6px; }
+.th > :nth-child(n+2) { text-align: right; }
+.tr .odo2 { font: 600 20px/1.1 var(--num); }
+.tr .sub { font-size: 12px; color: var(--muted); }
+.tr .n { font: 500 17px/1 var(--num); text-align: right; color: #b9b9bf; }
+.tr .c { text-align: right; font: 600 20px/1 var(--num); }
+.tr .c i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+.tr:not(.th) { transition: background .15s; cursor: pointer; }
+.tr:not(.th):hover { background: var(--soft); }
+.more {
+  display: block; margin: 18px auto 0; padding: 14px 22px; border: 0; background: none; cursor: pointer; color: var(--ink);
+  font: 600 14px/1 var(--num); letter-spacing: .14em; text-transform: uppercase;
+  text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 6px; transition: text-decoration-color .15s, transform .1s;
+}
+.more:hover { text-decoration-color: var(--red); }
+.more:active { transform: scale(.97); }
+
+/* add */
+.close { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--soft); color: var(--ink); display: grid; place-items: center; cursor: pointer; transition: background .15s, transform .1s; }
+.close:hover { background: #202024; }
+.close:active { transform: scale(.94); }
+.form { padding: 8px 22px 0; display: flex; flex-direction: column; gap: 30px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field .row { display: flex; justify-content: space-between; align-items: baseline; }
+.field .hint { font-size: 13px; color: var(--muted); }
+.input { display: flex; align-items: baseline; gap: 8px; border-bottom: 2px solid var(--hair); transition: border-color .15s; }
+.input:focus-within { border-color: var(--red); }
+.input input {
+  flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--ink); padding: 0 0 4px;
+  font: 600 52px/1.1 var(--num); letter-spacing: .02em; font-variant-numeric: tabular-nums;
+}
+.input span { font: 600 18px/1 var(--num); color: var(--muted); letter-spacing: .08em; }
+.fuel { display: grid; grid-template-columns: auto repeat(6, 1fr) auto; gap: 6px; align-items: end; margin-top: 8px; }
+.fuel > em { font: 700 16px/1 var(--num); font-style: normal; color: var(--muted); padding-bottom: 12px; }
+.fuel button {
+  border-radius: 8px; border: 0; background: var(--soft); cursor: pointer;
+  display: flex; align-items: end; justify-content: center; padding-bottom: 8px; color: var(--muted);
+  font: 600 15px/1 var(--num); transition: background .12s, color .12s, transform .1s;
+}
+.fuel button:hover { background: #222226; color: var(--ink); }
+.fuel button:active { transform: scale(.95); }
+.fuel button.lit { background: rgba(255,178,36,.2); color: var(--amber); }
+.fuel button.sel { background: var(--amber); color: #1a1200; }
+.env { display: flex; gap: 28px; margin-top: 6px; }
+.env button {
+  position: relative; height: 44px; padding: 0; border: 0; background: none; color: var(--dim); cursor: pointer;
+  font: 700 22px/1 var(--num); letter-spacing: .1em; text-transform: uppercase; transition: color .15s, transform .1s;
+}
+.env button::after { content: ""; position: absolute; left: 0; right: .1em; bottom: 4px; height: 3px; border-radius: 2px; background: var(--red); transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+.env button:hover { color: var(--muted); }
+.env button:active { transform: scale(.96); }
+.env button[aria-pressed="true"] { color: var(--ink); }
+.env button[aria-pressed="true"]::after { transform: scaleX(1); }
+.result { display: grid; grid-template-columns: 1fr 1fr; padding-top: 20px; border-top: 1px solid var(--hair); }
+.result div + div { padding-left: 20px; border-left: 1px solid var(--hair); }
+.result strong { display: block; font: 700 38px/1 var(--num); margin-top: 10px; }
+.result small { font-size: 13px; color: var(--muted); }
+.save {
+  position: absolute; left: 16px; right: 16px; bottom: 30px; z-index: 5; height: 58px; border: 0; border-radius: 16px;
+  background: var(--red-deep); color: #fff; cursor: pointer; font: 700 18px/1 var(--num); letter-spacing: .16em; text-transform: uppercase;
+  transition: background .15s, transform .1s; box-shadow: 0 -24px 24px var(--bg);
+}
+.save:hover { background: var(--red); }
+.save:active { transform: scale(.98); }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="shell-top">
+    <div>
+      <h1>A2 · Open dash</h1>
+      <p>A with the boxes taken out. Readouts sit straight on the black and are grouped by space and a few hairlines. The last 20 fills are a line with the average dashed across. Inputs are bare digits on an underline.</p>
+    </div>
+    <nav class="switch" aria-label="Mockups">
+      <a href="a-dash.html">A · Dash</a>
+      <a href="a2-open.html" aria-current="page">A2 · Open dash</a>
+    </nav>
+  </div>
+
+  <div class="phones">
+    <!-- HOME -->
+    <div class="slot"><span>Home</span>
+      <div class="phone"><div class="screen">
+        <div class="statusbar"><span>9:41</span><i>●●● ▮</i></div>
+        <header class="top">
+          <div class="brand"><img src="../logo-icon/helmet.svg" alt="">Tank &amp; Ride</div>
+          <div class="odo">Odo<b>33,782</b></div>
+        </header>
+        <div class="wrap">
+          <section>
+            <div class="gauge" id="gauge"></div>
+            <div class="readouts">
+              <div><strong class="num">19,250</strong><span>km tracked</span></div>
+              <div><strong class="num">110</strong><span>fill-ups</span></div>
+              <div><strong class="num">1,160</strong><span>litres</span></div>
+            </div>
+          </section>
+          <section>
+            <div class="chart-head"><span class="label">Last 20 fills</span><span class="hover" id="lineRead"></span></div>
+            <svg class="line" id="line" viewBox="0 0 390 168" preserveAspectRatio="none" aria-label="L/100 km for the last 20 fill-ups"></svg>
+            <div class="axis"><span id="axisFrom"></span><b>- - avg 6.0</b><span id="axisTo"></span></div>
+          </section>
+          <section class="last">
+            <div>
+              <div class="label">Last fill · 30 Oct</div>
+              <div class="big num">6.6<small>L/100</small><span class="meta">11.88 L · +180 km</span></div>
+            </div>
+            <div class="segs" id="lastSegs" aria-label="Gauge 1 of 5 before fill"></div>
+          </section>
+        </div>
+      </div>
+      <nav class="tabbar">
+        <a class="tab" href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-5"/></svg>Home</a>
+        <a class="tab" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Records</a>
+        <a class="tab add" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Fill-up</a>
+      </nav></div>
+    </div>
+
+    <!-- RECORDS -->
+    <div class="slot"><span>Records</span>
+      <div class="phone"><div class="screen">
+        <div class="statusbar"><span>9:41</span><i>●●● ▮</i></div>
+        <header class="top">
+          <div class="brand"><img src="../logo-icon/helmet.svg" alt="">Tank &amp; Ride</div>
+          <div class="odo">Odo<b>33,782</b></div>
+        </header>
+        <div class="subhead"><h2 class="h1">Records</h2><p>110 fill-ups · newest first</p></div>
+        <div id="table">
+          <div class="tr th"><span>Odometer</span><span>+km</span><span>Litres</span><span>L/100</span></div>
+        </div>
+        <button class="more" type="button">Load 20 more</button>
+      </div>
+      <nav class="tabbar">
+        <a class="tab" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-5"/></svg>Home</a>
+        <a class="tab" href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Records</a>
+        <a class="tab add" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Fill-up</a>
+      </nav></div>
+    </div>
+
+    <!-- ADD -->
+    <div class="slot"><span>Add fill-up</span>
+      <div class="phone"><div class="screen" style="padding-bottom:110px">
+        <div class="statusbar"><span>9:41</span><i>●●● ▮</i></div>
+        <header class="top">
+          <h2 class="h1" style="font-size:28px">New fill-up</h2>
+          <button class="close" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </header>
+        <form class="form" onsubmit="return false">
+          <label class="field">
+            <span class="row"><span class="label">Odometer</span><span class="hint">last 33,782</span></span>
+            <span class="input"><input id="aKm" inputmode="numeric" value="33962" aria-label="Odometer in km"><span>KM</span></span>
+          </label>
+          <label class="field">
+            <span class="row"><span class="label">Fuel added</span><span class="hint">usually 11–12 L</span></span>
+            <span class="input"><input id="aL" inputmode="decimal" value="11.40" aria-label="Litres added"><span>L</span></span>
+          </label>
+          <div class="field">
+            <span class="row"><span class="label">Gauge before fill</span><span class="hint" id="aGaugeHint">1 of 5</span></span>
+            <div class="fuel" id="aFuel"><em>E</em><em>F</em></div>
+          </div>
+          <div class="field">
+            <span class="label">Riding</span>
+            <div class="env" id="aEnv">
+              <button type="button" aria-pressed="true">City</button>
+              <button type="button" aria-pressed="false">Nature</button>
+              <button type="button" aria-pressed="false">Mix</button>
+            </div>
+          </div>
+          <div class="result">
+            <div><span class="label">Distance</span><strong class="num" id="aDist">+180</strong><small>km since last fill</small></div>
+            <div><span class="label">Consumption</span><strong class="num" id="aCons">6.3</strong><small id="aCmp">L/100 km</small></div>
+          </div>
+        </form>
+      </div>
+      <button class="save" type="button">Save fill-up</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+const { rows, totals, fmtKm, fmtShort, envLabel } = TR;
+
+/* gauge: 240° sweep, 4–8 L/100 km */
+(() => {
+  const cx = 160, cy = 150, r = 118, min = 4, max = 8, start = -210, sweep = 240;
+  const ang = (v) => (start + ((v - min) / (max - min)) * sweep) * Math.PI / 180;
+  const pt = (v, rr) => [cx + rr * Math.cos(ang(v)), cy + rr * Math.sin(ang(v))];
+  const arc = (a, b, rr) => { const [x1, y1] = pt(a, rr), [x2, y2] = pt(b, rr); const large = ((b - a) / (max - min)) * sweep > 180 ? 1 : 0; return `M${x1} ${y1}A${rr} ${rr} 0 ${large} 1 ${x2} ${y2}`; };
+  let s = `<svg viewBox="0 0 320 250"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#7a1a1d"/><stop offset="1" stop-color="#ff3b3b"/></linearGradient></defs>`;
+  s += `<path d="${arc(4, 8, r)}" stroke="#18181b" stroke-width="12" fill="none" stroke-linecap="round"/>`;
+  s += `<path d="${arc(4, totals.avg, r)}" stroke="url(#g)" stroke-width="12" fill="none" stroke-linecap="round"/>`;
+  s += `<path d="${arc(7, 8, r + 15)}" stroke="#ff3b3b" stroke-opacity=".5" stroke-width="3" fill="none"/>`;
+  for (let v = 4; v <= 8.001; v += 0.25) {
+    const major = Math.abs(v - Math.round(v)) < 0.01;
+    const [x1, y1] = pt(v, r - 20), [x2, y2] = pt(v, r - (major ? 34 : 26));
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${major ? "#8c8c94" : "#34343a"}" stroke-width="${major ? 2 : 1.5}"/>`;
+    if (major) { const [tx, ty] = pt(v, r - 48); s += `<text x="${tx}" y="${ty + 5}" fill="#6c6c74" font-family="Barlow Condensed" font-weight="600" font-size="15" text-anchor="middle">${v}</text>`; }
+  }
+  const [nx, ny] = pt(totals.avg, r);
+  s += `<circle cx="${nx}" cy="${ny}" r="7" fill="#fff" stroke="#0a0a0b" stroke-width="3"/>`;
+  s += `</svg><div class="read"><strong class="num">${totals.avg.toFixed(1)}</strong><span>L / 100 km avg</span></div>`;
+  document.getElementById("gauge").innerHTML = s;
+})();
+
+/* line chart: last 20 */
+(() => {
+  const svg = document.getElementById("line"), read = document.getElementById("lineRead");
+  const data = rows.slice(-20), W = 390, H = 168, padX = 22, n = data.length, cs = data.map((d) => d.cons), lo = Math.min(...cs) - .3, hi = Math.max(...cs) + .3;
+  const x = (i) => padX + (i / (n - 1)) * (W - padX * 2), y = (v) => 10 + (1 - (v - lo) / (hi - lo)) * (H - 20);
+  const pts = data.map((d, i) => [x(i), y(d.cons)]);
+  const path = pts.map((p, i) => i ? `L${p[0]} ${p[1]}` : `M${p[0]} ${p[1]}`).join("");
+  const ay = y(totals.avg);
+  svg.innerHTML = `<defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3b3b" stop-opacity=".22"/><stop offset="1" stop-color="#ff3b3b" stop-opacity="0"/></linearGradient></defs>
+    <path d="${path}L${pts.at(-1)[0]} ${H}L${pts[0][0]} ${H}Z" fill="url(#area)"/>
+    <line x1="0" x2="${W}" y1="${ay}" y2="${ay}" stroke="#ffb224" stroke-opacity=".8" stroke-width="1.5" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>
+    <line id="cur" y1="0" y2="${H}" stroke="#3a3a40" vector-effect="non-scaling-stroke" opacity="0"/>
+    <path d="${path}" fill="none" stroke="#ff3b3b" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    ${pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="#0a0a0b" stroke="#ff3b3b" stroke-width="1.5"/>`).join("")}
+    <circle id="dot" r="5.5" fill="#fff" stroke="#0a0a0b" stroke-width="3"/>`;
+  const dot = svg.querySelector("#dot"), cur = svg.querySelector("#cur");
+  document.getElementById("axisFrom").textContent = fmtKm(data[0].km);
+  document.getElementById("axisTo").textContent = fmtKm(data.at(-1).km) + " km";
+  const show = (i, active) => {
+    const d = data[i];
+    dot.setAttribute("cx", pts[i][0]); dot.setAttribute("cy", pts[i][1]);
+    cur.setAttribute("x1", pts[i][0]); cur.setAttribute("x2", pts[i][0]); cur.setAttribute("opacity", active ? 1 : 0);
+    read.innerHTML = `${fmtShort(d.date)} · ${d.litres} L · <em>${d.cons.toFixed(1)}</em>`;
+  };
+  svg.addEventListener("pointermove", (e) => { const b = svg.getBoundingClientRect(); const i = Math.round(((e.clientX - b.left) / b.width * W - padX) / (W - padX * 2) * (n - 1)); show(Math.max(0, Math.min(n - 1, i)), true); });
+  svg.addEventListener("pointerleave", () => show(n - 1, false));
+  show(n - 1, false);
+})();
+
+document.getElementById("lastSegs").innerHTML = [0,1,2,3,4,5].map((i) => `<i class="${i <= 1 ? "on" : ""}" style="height:${14 + i * 5}px"></i>`).join("");
+
+/* records */
+(() => {
+  const t = document.getElementById("table");
+  rows.slice(-14).reverse().forEach((d) => {
+    const diff = d.cons - totals.avg, col = diff > 0.4 ? "var(--amber)" : diff < -0.05 ? "var(--green)" : "var(--dim)";
+    t.insertAdjacentHTML("beforeend", `<div class="tr"><div><div class="odo2 num">${fmtKm(d.km)}</div><div class="sub">${fmtShort(d.date)} · ${envLabel(d.env)}</div></div>
+      <span class="n">+${d.dist}</span><span class="n">${d.litres.toFixed(2)}</span>
+      <span class="c num"><i style="background:${col}"></i>${d.cons.toFixed(1)}</span></div>`);
+  });
+})();
+
+/* add form */
+(() => {
+  const fuel = document.getElementById("aFuel"), hint = document.getElementById("aGaugeHint");
+  let g = 1;
+  const draw = () => {
+    fuel.querySelectorAll("button").forEach((b) => b.remove());
+    const f = fuel.lastElementChild;
+    [0,1,2,3,4,5].forEach((i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = i; b.setAttribute("aria-label", `Gauge ${i} of 5`); b.className = i === g ? "sel" : i < g ? "lit" : ""; b.style.height = 44 + i * 5 + "px"; b.onclick = () => { g = i; draw(); }; fuel.insertBefore(b, f); });
+    hint.textContent = g === 0 ? "on reserve" : `${g} of 5`;
+  };
+  draw();
+  document.querySelectorAll("#aEnv button").forEach((b, _, all) => b.onclick = () => all.forEach((x) => x.setAttribute("aria-pressed", x === b)));
+  const km = document.getElementById("aKm"), l = document.getElementById("aL");
+  const upd = () => {
+    const p = TR.preview(Number(km.value.replace(/\D/g, "")), Number(l.value.replace(",", ".")));
+    document.getElementById("aDist").textContent = p ? `+${fmtKm(p.dist)}` : "—";
+    document.getElementById("aCons").textContent = p ? p.cons.toFixed(1) : "—";
+    const c = document.getElementById("aCmp");
+    if (!p) { c.textContent = "L/100 km"; c.style.color = ""; return; }
+    const diff = p.cons - totals.avg;
+    c.textContent = Math.abs(diff) < 0.05 ? "right on average" : `${Math.abs(diff).toFixed(1)} ${diff > 0 ? "above" : "below"} average`;
+    c.style.color = diff > 0.4 ? "var(--amber)" : diff < -0.05 ? "var(--green)" : "";
+  };
+  km.oninput = l.oninput = upd; upd();
+})();
+</script>
+</body>
+</html>

@@ -1,17 +1,15 @@
 import { Suspense } from "react";
 import { RecordForm } from "@/components/record-form";
 import { FormSkeleton } from "@/components/form-skeleton";
-import { getLatest } from "@/lib/data";
+import { getAllRecords } from "@/lib/data";
+import { summary } from "@/lib/records";
 import { createRecord } from "../actions";
 
 export default function NewRecordPage({ searchParams }: PageProps<"/records/new">) {
   return (
-    <>
-      <h1 className="text-xl font-semibold tracking-tight">Add fill-up</h1>
-      <Suspense fallback={<FormSkeleton />}>
-        <NewRecordForm searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense fallback={<FormSkeleton />}>
+      <NewRecordForm searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -20,11 +18,14 @@ async function NewRecordForm({
 }: {
   searchParams: PageProps<"/records/new">["searchParams"];
 }) {
-  const [{ from }, latest] = await Promise.all([searchParams, getLatest()]);
+  const [{ from }, records] = await Promise.all([searchParams, getAllRecords()]);
+  const latest = records.at(-1); // sorted by odometer, ascending
   return (
     <RecordForm
+      title="New fill-up"
       action={createRecord}
       prevKm={latest?.kilometrage}
+      average={summary(records)?.avgConsumption ?? null}
       returnTo={from === "/records" ? "/records" : "/"}
       initial={{
         kilometrage: "",
