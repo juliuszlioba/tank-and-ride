@@ -114,17 +114,20 @@ export function ConsumptionChart({ data, average }: { data: ChartPoint[]; averag
                 <stop offset="1" stopColor="var(--red)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <path d={`${line}L${coords.at(-1)![0]} ${HEIGHT}L${coords[0][0]} ${HEIGHT}Z`} fill="url(#chart-area)" />
-            <line x1={0} x2={width} y1={y(average)} y2={y(average)} stroke="var(--amber)" strokeOpacity={0.8} strokeWidth={1.5} strokeDasharray="5 5" />
+            <line className="chart-fade" x1={0} x2={width} y1={y(average)} y2={y(average)} stroke="var(--amber)" strokeOpacity={0.8} strokeWidth={1.5} strokeDasharray="5 5" />
             {active !== null && (
               <line x1={coords[active][0]} x2={coords[active][0]} y1={0} y2={HEIGHT} stroke="#3a3a40" />
             )}
-            <path d={line} fill="none" stroke="var(--red)" strokeWidth={dense ? 1.75 : 2.5} strokeLinejoin="round" />
-            {!dense &&
-              coords.map(([px, py], i) => (
-                <circle key={points[i].km} cx={px} cy={py} r={2.2} fill="var(--background)" stroke="var(--red)" strokeWidth={1.5} />
-              ))}
-            <circle cx={coords[shown][0]} cy={coords[shown][1]} r={5.5} fill="#fff" stroke="var(--background)" strokeWidth={3} />
+            {/* Entrance animation (globals.css) plays once, when the SVG first mounts. */}
+            <g className="chart-sweep">
+              <path className="chart-area" d={`${line}L${coords.at(-1)![0]} ${HEIGHT}L${coords[0][0]} ${HEIGHT}Z`} fill="url(#chart-area)" />
+              <path d={line} fill="none" stroke="var(--red)" strokeWidth={dense ? 1.75 : 2.5} strokeLinejoin="round" />
+              {!dense &&
+                coords.map(([px, py], i) => (
+                  <circle key={points[i].km} cx={px} cy={py} r={2.2} fill="var(--background)" stroke="var(--red)" strokeWidth={1.5} />
+                ))}
+            </g>
+            <circle className="chart-pop" cx={coords[shown][0]} cy={coords[shown][1]} r={5.5} fill="#fff" stroke="var(--background)" strokeWidth={3} />
           </svg>
         )}
       </div>

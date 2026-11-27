@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { CountUp } from "@/components/count-up";
 import { ConsumptionChart, type ChartPoint } from "@/components/consumption-chart";
 import { AverageDial } from "@/components/average-dial";
 import { FuelSegments } from "@/components/fuel-gauge";
@@ -67,9 +68,9 @@ async function HomeData() {
           overall={stats.avgConsumption}
         />
         <div className="mt-0.5 grid grid-cols-3 divide-x divide-border text-center md:grid-cols-1 md:divide-x-0 md:divide-y md:text-left">
-          <Readout value={formatKm(stats.totalKm)} label="km tracked" />
-          <Readout value={String(records.length)} label="fill-ups" />
-          <Readout value={formatKm(Math.round(litres))} label="litres" />
+          <Readout value={stats.totalKm} label="km tracked" />
+          <Readout value={records.length} label="fill-ups" />
+          <Readout value={Math.round(litres)} label="litres" />
         </div>
       </section>
 
@@ -111,11 +112,11 @@ async function HomeData() {
   );
 }
 
-function Readout({ value, label }: { value: string; label: string }) {
+function Readout({ value, label }: { value: number; label: string }) {
   return (
     <div className="md:py-4">
       <strong className="num block text-[26px] leading-tight font-semibold md:text-4xl">
-        {value}
+        <CountUp value={value} />
       </strong>
       <span className="text-xs text-muted-foreground md:text-sm">{label}</span>
     </div>
